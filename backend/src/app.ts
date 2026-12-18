@@ -3,8 +3,8 @@ import loggerMiddleware from "./middlewares/logger.middleware";
 import helmet from "helmet";
 import corsMiddleware from "./middlewares/cors.middleware";
 import rateLimitMiddleware from "./middlewares/rate-limit.middleware";
-import notFoundMiddleware from "./utils/not-found.middleware";
-import errorMiddleware from "./utils/error.middleware";
+import notFoundMiddleware from "./middlewares/not-found.middleware";
+import errorMiddleware from "./middlewares/error.middleware";
 
 const app = express();
 

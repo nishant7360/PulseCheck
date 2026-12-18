@@ -1,10 +1,41 @@
 import type { ErrorRequestHandler } from "express";
 import AppError from "../utils/AppError.js";
 import { env } from "../config/env.js";
+import { Prisma } from "../../generated/prisma/client.js";
+import handlePrismaError from "../utils/errors/prisma.error";
+import { ZodError } from "zod";
+import handleZodError from "../utils/errors/zod.error.js";
 
 const errorMiddleware: ErrorRequestHandler = (err, req, res, next) => {
   if (res.headersSent) {
     return next(err);
+  }
+
+  if (err instanceof Prisma.PrismaClientKnownRequestError) {
+    req.log.error({ err }, "Prisma request failed");
+
+    err = handlePrismaError(err);
+  }
+
+  if (err instanceof Prisma.PrismaClientInitializationError) {
+    req.log.error({ err }, "Database initialization failed");
+
+    err = new AppError("Database temporarily unavailable", 503);
+  }
+
+  if (err instanceof ZodError) {
+    const errors = handleZodError(err);
+
+    req.log.warn({ errors }, "Request validation failed");
+
+    res.status(400).json({
+      success: false,
+      statusCode: 400,
+      message: "Validation failed",
+      errors,
+    });
+
+    return;
   }
 
   if (err instanceof AppError) {

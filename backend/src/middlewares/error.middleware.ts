@@ -38,6 +38,22 @@ const errorMiddleware: ErrorRequestHandler = (err, req, res, next) => {
     return;
   }
 
+  if (
+    err instanceof SyntaxError &&
+    "type" in err &&
+    err.type === "entity.parse.failed"
+  ) {
+    err = new AppError("Invalid JSON request body", 400);
+  }
+
+  if (
+    err instanceof Error &&
+    "type" in err &&
+    err.type === "entity.too.large"
+  ) {
+    err = new AppError("Request body is too large", 413);
+  }
+
   if (err instanceof AppError) {
     req.log.warn({ err, statusCode: err.statusCode }, err.message);
 

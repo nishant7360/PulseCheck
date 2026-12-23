@@ -25,6 +25,15 @@ const envSchema = z.object({
     .default(15 * 60 * 1000),
 
   RATE_LIMIT_MAX: z.coerce.number().int().positive().default(100),
+  JWT_ACCESS_SECRET: z.string().min(64),
+
+  JWT_ACCESS_EXPIRES_IN: z.coerce.number().int().positive().default(900),
+
+  REFRESH_TOKEN_EXPIRES_IN: z.coerce.number().int().positive().default(604800),
+
+  JWT_ISSUER: z.string().default("pulsecheck"),
+
+  JWT_AUDIENCE: z.string().default("pulsecheck-client"),
 });
 
 const parsedEnv = envSchema.safeParse(process.env);

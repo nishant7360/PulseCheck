@@ -1,5 +1,6 @@
 import express from "express";
 import helmet from "helmet";
+import cookieParser from "cookie-parser";
 
 import loggerMiddleware from "./middlewares/logger.middleware";
 import corsMiddleware from "./middlewares/cors.middleware";
@@ -8,6 +9,7 @@ import notFoundMiddleware from "./middlewares/not-found.middleware";
 import errorMiddleware from "./middlewares/error.middleware";
 
 import healthRouter from "./modules/health/health.routes";
+import authRouter from "./modules/auth/auth.routes";
 
 const app = express();
 
@@ -17,8 +19,10 @@ app.use(corsMiddleware);
 app.use(rateLimitMiddleware);
 
 app.use(express.json({ limit: "10kb" }));
+app.use(cookieParser());
 
 app.use("/api/v1/health", healthRouter);
+app.use("/api/v1/auth", authRouter);
 
 app.use(notFoundMiddleware);
 app.use(errorMiddleware);

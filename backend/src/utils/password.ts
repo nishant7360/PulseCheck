@@ -15,3 +15,5 @@ export const verifyPassword = async (
 ): Promise<boolean> => {
   return await argon2.verify(passwordHash, password);
 };
+
+export const dummyPasswordHash = hashPassword("pulsecheck-dummy-password");

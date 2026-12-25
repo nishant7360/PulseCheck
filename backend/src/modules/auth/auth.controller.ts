@@ -1,7 +1,12 @@
 import type { Request } from "express";
 import type { RegisterInput } from "./auth.schema";
 
-import { getCurrentUser, loginUser, registerUser } from "./auth.service";
+import {
+  getCurrentUser,
+  loginUser,
+  refreshUserSession,
+  registerUser,
+} from "./auth.service";
 import ApiResponse from "../../utils/ApiResponse";
 
 import type { Response } from "express";
@@ -53,4 +58,28 @@ export const getMe = async (req: Request, res: Response) => {
   const user = await getCurrentUser(req.user.id);
 
   res.status(200).json(new ApiResponse(200, user, "User fetched successfully"));
+};
+
+export const refresh = async (req: Request, res: Response) => {
+  const refreshToken = req.cookies?.refreshToken;
+
+  if (typeof refreshToken !== "string" || !refreshToken) {
+    throw new AppError("Refresh token is missing", 401);
+  }
+  if (!/^[a-f0-9]{64}$/.test(refreshToken)) {
+    throw new AppError("Invalid refresh token", 401);
+  }
+
+  const result = await refreshUserSession(refreshToken);
+
+  setAuthCookies(
+    res,
+    result.accessToken,
+    result.refreshToken,
+    result.expiresAt,
+  );
+
+  res
+    .status(200)
+    .json(new ApiResponse(200, null, "Tokens refreshed successfully"));
 };

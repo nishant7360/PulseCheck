@@ -1,3 +1,4 @@
+import logger from "../../lib/logger";
 import prisma from "../../lib/prisma";
 import AppError from "../../utils/AppError";
 import { generateAccessToken } from "../../utils/jwt";
@@ -158,4 +159,141 @@ export const getCurrentUser = async (userId: string) => {
   }
 
   return user;
+};
+
+export const refreshUserSession = async (refreshToken: string) => {
+  const oldTokenHash = hashToken(refreshToken);
+
+  const session = await prisma.session.findUnique({
+    where: {
+      refreshTokenHash: oldTokenHash,
+    },
+    select: {
+      id: true,
+      userId: true,
+      expiresAt: true,
+      revokedAt: true,
+      user: {
+        select: {
+          role: true,
+          isActive: true,
+        },
+      },
+    },
+  });
+
+  if (!session) {
+    await detectRefreshTokenReuse(oldTokenHash);
+
+    throw new AppError("Invalid refresh token", 401);
+  }
+
+  if (session.revokedAt !== null) {
+    throw new AppError("Session has been revoked", 401);
+  }
+
+  if (session.expiresAt <= new Date()) {
+    throw new AppError("Session has expired", 401);
+  }
+
+  if (!session.user.isActive) {
+    throw new AppError("Your account is deactivated", 403);
+  }
+
+  const newRefreshToken = generateRefreshToken();
+
+  const newTokenHash = hashToken(newRefreshToken);
+
+  const rotated = await prisma.$transaction(async (tx) => {
+    const now = new Date();
+
+    const result = await tx.session.updateMany({
+      where: {
+        id: session.id,
+        refreshTokenHash: oldTokenHash,
+        revokedAt: null,
+        expiresAt: {
+          gt: now,
+        },
+        user: {
+          isActive: true,
+        },
+      },
+      data: {
+        refreshTokenHash: newTokenHash,
+        lastUsedAt: now,
+      },
+    });
+
+    if (result.count !== 1) {
+      return false;
+    }
+
+    await tx.refreshTokenHistory.create({
+      data: {
+        sessionId: session.id,
+        tokenHash: oldTokenHash,
+        consumedAt: now,
+      },
+    });
+
+    return true;
+  });
+
+  if (!rotated) {
+    await detectRefreshTokenReuse(oldTokenHash);
+
+    throw new AppError("Invalid refresh token", 401);
+  }
+
+  const accessToken = generateAccessToken({
+    sub: session.userId,
+    sid: session.id,
+    role: session.user.role,
+  });
+
+  return {
+    accessToken,
+    refreshToken: newRefreshToken,
+    expiresAt: session.expiresAt,
+  };
+};
+
+const detectRefreshTokenReuse = async (tokenHash: string): Promise<boolean> => {
+  const consumedToken = await prisma.refreshTokenHistory.findUnique({
+    where: {
+      tokenHash,
+    },
+    select: {
+      sessionId: true,
+    },
+  });
+
+  if (!consumedToken) {
+    return false;
+  }
+
+  const result = await prisma.session.updateMany({
+    where: {
+      id: consumedToken.sessionId,
+      revokedAt: null,
+      expiresAt: {
+        gt: new Date(),
+      },
+    },
+    data: {
+      revokedAt: new Date(),
+    },
+  });
+
+  if (result.count > 0) {
+    logger.warn(
+      {
+        sessionId: consumedToken.sessionId,
+      },
+      "Refresh token reuse detected. Session revoked.",
+    );
+  }
+
+  return true;
 };

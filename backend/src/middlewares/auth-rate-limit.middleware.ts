@@ -29,3 +29,17 @@ export const loginRateLimiter = rateLimit({
     message: "Too many login attempts. Try again later.",
   },
 });
+
+export const refreshRateLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 30,
+
+  standardHeaders: "draft-8",
+  legacyHeaders: false,
+
+  message: {
+    success: false,
+    statusCode: 429,
+    message: "Too many refresh attempts. Try again later.",
+  },
+});

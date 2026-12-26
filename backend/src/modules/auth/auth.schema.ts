@@ -26,5 +26,13 @@ export const loginSchema = z.object({
   }),
 });
 
+export const revokeSessionSchema = z.object({
+  params: z.object({
+    sessionId: z.uuid(),
+  }),
+});
+
+export type RevokeSessionInput = z.infer<typeof revokeSessionSchema>;
+
 export type RegisterInput = z.infer<typeof registerSchema>;
 export type LoginInput = z.infer<typeof loginSchema>;

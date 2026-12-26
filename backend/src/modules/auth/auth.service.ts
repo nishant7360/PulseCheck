@@ -297,3 +297,90 @@ const detectRefreshTokenReuse = async (tokenHash: string): Promise<boolean> => {
 
   return true;
 };
+
+export const logoutUser = async (refreshToken: string): Promise<void> => {
+  const refreshTokenHash = hashToken(refreshToken);
+
+  await prisma.session.updateMany({
+    where: {
+      refreshTokenHash,
+      revokedAt: null,
+    },
+    data: {
+      revokedAt: new Date(),
+    },
+  });
+};
+
+export const logoutAllUserSessions = async (
+  userId: string,
+): Promise<number> => {
+  const result = await prisma.session.updateMany({
+    where: {
+      userId,
+      revokedAt: null,
+      expiresAt: {
+        gt: new Date(),
+      },
+    },
+    data: {
+      revokedAt: new Date(),
+    },
+  });
+
+  return result.count;
+};
+
+export const getUserSessions = async (
+  userId: string,
+  currentSessionId: string,
+) => {
+  const sessions = await prisma.session.findMany({
+    where: {
+      userId,
+      revokedAt: null,
+      expiresAt: {
+        gt: new Date(),
+      },
+    },
+    select: {
+      id: true,
+      userAgent: true,
+      ipAddress: true,
+      createdAt: true,
+      lastUsedAt: true,
+      expiresAt: true,
+    },
+    orderBy: {
+      lastUsedAt: "desc",
+    },
+  });
+
+  return sessions.map((session) => ({
+    ...session,
+    isCurrentSession: session.id === currentSessionId,
+  }));
+};
+
+export const revokeUserSession = async (
+  userId: string,
+  sessionId: string,
+): Promise<void> => {
+  const result = await prisma.session.updateMany({
+    where: {
+      id: sessionId,
+      userId,
+      revokedAt: null,
+      expiresAt: {
+        gt: new Date(),
+      },
+    },
+    data: {
+      revokedAt: new Date(),
+    },
+  });
+
+  if (result.count === 0) {
+    throw new AppError("Active session not found", 404);
+  }
+};

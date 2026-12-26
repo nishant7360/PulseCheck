@@ -37,3 +37,14 @@ export const setAuthCookies = (
     maxAge: remainingSessionTime,
   });
 };
+
+export const clearAuthCookies = (res: Response): void => {
+  const { maxAge: accessMaxAge, ...accessOptions } = accessTokenCookieOptions;
+
+  const { maxAge: refreshMaxAge, ...refreshOptions } =
+    refreshTokenCookieOptions;
+
+  res.clearCookie("accessToken", accessOptions);
+
+  res.clearCookie("refreshToken", refreshOptions);
+};

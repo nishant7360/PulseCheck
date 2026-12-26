@@ -3,14 +3,18 @@ import type { RegisterInput } from "./auth.schema";
 
 import {
   getCurrentUser,
+  getUserSessions,
   loginUser,
+  logoutAllUserSessions,
+  logoutUser,
   refreshUserSession,
   registerUser,
+  revokeUserSession,
 } from "./auth.service";
 import ApiResponse from "../../utils/ApiResponse";
 
 import type { Response } from "express";
-import { setAuthCookies } from "../../utils/cookie";
+import { clearAuthCookies, setAuthCookies } from "../../utils/cookie";
 import AppError from "../../utils/AppError";
 
 export type ValidatedResponse<T> = Response<unknown, { validated: T }>;
@@ -82,4 +86,66 @@ export const refresh = async (req: Request, res: Response) => {
   res
     .status(200)
     .json(new ApiResponse(200, null, "Tokens refreshed successfully"));
+};
+
+export const logout = async (req: Request, res: Response) => {
+  const refreshToken = req.cookies?.refreshToken;
+
+  if (typeof refreshToken === "string" && /^[a-f0-9]{64}$/.test(refreshToken)) {
+    await logoutUser(refreshToken);
+  }
+
+  clearAuthCookies(res);
+
+  res.status(200).json(new ApiResponse(200, null, "Logged out successfully"));
+};
+
+export const logoutAll = async (req: Request, res: Response) => {
+  if (!req.user) {
+    throw new AppError("Unauthorized", 401);
+  }
+  const id = req.user?.id;
+
+  const revokedSessions = await logoutAllUserSessions(id);
+
+  clearAuthCookies(res);
+
+  res
+    .status(200)
+    .json(
+      new ApiResponse(200, { revokedSessions }, "Logged out from all devices"),
+    );
+};
+
+export const getSessions = async (req: Request, res: Response) => {
+  if (!req.user) {
+    throw new AppError("Unauthorized", 401);
+  }
+
+  const { id, sessionId } = req.user;
+
+  const sessions = await getUserSessions(id, sessionId);
+
+  res
+    .status(200)
+    .json(new ApiResponse(200, sessions, "Sessions fetched successfully"));
+};
+
+export const revokeSession = async (req: Request, res: Response) => {
+  if (!req.user) {
+    throw new AppError("Unauthorized", 401);
+  }
+
+  const { id, sessionId: currentSessionId } = req.user;
+  const { sessionId } = res.locals.validated.params;
+
+  await revokeUserSession(id, sessionId);
+
+  if (sessionId === currentSessionId) {
+    clearAuthCookies(res);
+  }
+
+  res
+    .status(200)
+    .json(new ApiResponse(200, null, "Session revoked successfully"));
 };

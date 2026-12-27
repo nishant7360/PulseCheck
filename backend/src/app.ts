@@ -10,6 +10,7 @@ import errorMiddleware from "./middlewares/error.middleware";
 
 import healthRouter from "./modules/health/health.routes";
 import authRouter from "./modules/auth/auth.routes";
+import { csrfProtection } from "./middlewares/csrf.middleware";
 
 const app = express();
 
@@ -17,7 +18,7 @@ app.use(loggerMiddleware);
 app.use(helmet());
 app.use(corsMiddleware);
 app.use(rateLimitMiddleware);
-
+app.use(csrfProtection);
 app.use(express.json({ limit: "10kb" }));
 app.use(cookieParser());
 

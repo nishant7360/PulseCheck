@@ -1,8 +1,12 @@
 import { randomBytes, createHash } from "node:crypto";
 import { env } from "../config/env";
 
-export const generateRefreshToken = (): string => {
+export const generateSecureToken = (): string => {
   return randomBytes(32).toString("hex");
+};
+
+export const generateRefreshToken = (): string => {
+  return generateSecureToken();
 };
 
 export const hashToken = (token: string): string => {
@@ -11,4 +15,8 @@ export const hashToken = (token: string): string => {
 
 export const getRefreshTokenExpiry = (): Date => {
   return new Date(Date.now() + env.REFRESH_TOKEN_EXPIRES_IN * 1000);
+};
+
+export const getVerificationTokenExpiry = (): Date => {
+  return new Date(Date.now() + env.EMAIL_VERIFICATION_EXPIRES_IN * 1000);
 };

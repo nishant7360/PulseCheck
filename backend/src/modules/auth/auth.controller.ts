@@ -1,5 +1,5 @@
 import type { Request } from "express";
-import type { RegisterInput } from "./auth.schema";
+import type { RegisterInput, VerifyEmailInput } from "./auth.schema";
 
 import {
   getCurrentUser,
@@ -16,6 +16,10 @@ import ApiResponse from "../../utils/ApiResponse";
 import type { Response } from "express";
 import { clearAuthCookies, setAuthCookies } from "../../utils/cookie";
 import AppError from "../../utils/AppError";
+import {
+  resendUserVerificationEmail,
+  verifyUserEmail,
+} from "./email-verification.service";
 
 export type ValidatedResponse<T> = Response<unknown, { validated: T }>;
 
@@ -148,4 +152,31 @@ export const revokeSession = async (req: Request, res: Response) => {
   res
     .status(200)
     .json(new ApiResponse(200, null, "Session revoked successfully"));
+};
+
+export const verifyEmail = async (
+  req: Request,
+  res: ValidatedResponse<VerifyEmailInput>,
+) => {
+  const { token } = res.locals.validated.body;
+
+  await verifyUserEmail(token);
+
+  res
+    .status(200)
+    .json(new ApiResponse(200, null, "Email verified successfully"));
+};
+
+export const resendVerificationEmail = async (req: Request, res: Response) => {
+  if (!req.user) {
+    throw new AppError("Unauthorized", 401);
+  }
+
+  const { id } = req.user;
+
+  await resendUserVerificationEmail(id);
+
+  res
+    .status(200)
+    .json(new ApiResponse(200, null, "Verification email sent successfully"));
 };

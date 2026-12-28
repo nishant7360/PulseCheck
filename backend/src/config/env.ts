@@ -34,6 +34,29 @@ const envSchema = z.object({
   JWT_ISSUER: z.string().default("pulsecheck"),
 
   JWT_AUDIENCE: z.string().default("pulsecheck-client"),
+  SMTP_HOST: z.string().min(1),
+
+  SMTP_PORT: z.coerce.number().int().min(1).max(65535).default(587),
+
+  SMTP_SECURE: z.stringbool().default(false),
+
+  SMTP_USER: z.string().min(1),
+
+  SMTP_PASS: z.string().min(1),
+
+  EMAIL_FROM: z.string().min(1),
+
+  EMAIL_VERIFICATION_EXPIRES_IN: z.coerce
+    .number()
+    .int()
+    .positive()
+    .default(86400),
+
+  EMAIL_VERIFICATION_RESEND_COOLDOWN: z.coerce
+    .number()
+    .int()
+    .positive()
+    .default(60),
 });
 
 const parsedEnv = envSchema.safeParse(process.env);

@@ -43,3 +43,31 @@ export const refreshRateLimiter = rateLimit({
     message: "Too many refresh attempts. Try again later.",
   },
 });
+
+export const verifyEmailRateLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 20,
+
+  standardHeaders: "draft-8",
+  legacyHeaders: false,
+
+  message: {
+    success: false,
+    statusCode: 429,
+    message: "Too many verification attempts",
+  },
+});
+
+export const resendVerificationRateLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  limit: 5,
+
+  standardHeaders: "draft-8",
+  legacyHeaders: false,
+
+  message: {
+    success: false,
+    statusCode: 429,
+    message: "Too many verification email requests",
+  },
+});

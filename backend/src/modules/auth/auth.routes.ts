@@ -8,12 +8,15 @@ import {
   logoutAll,
   refresh,
   register,
+  resendVerificationEmail,
   revokeSession,
+  verifyEmail,
 } from "./auth.controller";
 import {
   loginSchema,
   registerSchema,
   revokeSessionSchema,
+  verifyEmailSchema,
 } from "./auth.schema";
 
 import validate from "../../middlewares/validate.middleware";
@@ -22,6 +25,8 @@ import {
   loginRateLimiter,
   refreshRateLimiter,
   registerRateLimiter,
+  resendVerificationRateLimiter,
+  verifyEmailRateLimiter,
 } from "../../middlewares/auth-rate-limit.middleware";
 import { authenticate } from "../../middlewares/auth.middleware";
 import { requireActiveSession } from "../../middlewares/active-session.middleware";
@@ -50,6 +55,21 @@ router.delete(
   requireActiveSession,
   validate(revokeSessionSchema),
   revokeSession,
+);
+
+router.post(
+  "/verify-email",
+  verifyEmailRateLimiter,
+  validate(verifyEmailSchema),
+  verifyEmail,
+);
+
+router.post(
+  "/resend-verification",
+  resendVerificationRateLimiter,
+  authenticate,
+  requireActiveSession,
+  resendVerificationEmail,
 );
 
 export default router;

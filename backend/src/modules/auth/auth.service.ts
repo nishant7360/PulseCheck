@@ -12,11 +12,13 @@ import {
   getRefreshTokenExpiry,
   hashToken,
 } from "../../utils/token";
+import { sendVerificationEmail } from "../email/email.service";
 import type {
   LoginUserInput,
   RegisterUserInput,
   SessionMetadata,
 } from "./auth.types";
+import { createEmailVerificationToken } from "./email-verification.service";
 
 export const registerUser = async (data: RegisterUserInput) => {
   const { name, email, password } = data;
@@ -38,6 +40,7 @@ export const registerUser = async (data: RegisterUserInput) => {
       email,
       passwordHash,
     },
+
     select: {
       id: true,
       name: true,
@@ -47,6 +50,17 @@ export const registerUser = async (data: RegisterUserInput) => {
       createdAt: true,
     },
   });
+
+  try {
+    const token = await createEmailVerificationToken(user.id);
+
+    await sendVerificationEmail(user.email, token);
+  } catch {
+    logger.error(
+      { userId: user.id },
+      "Failed to send registration verification email",
+    );
+  }
 
   return user;
 };

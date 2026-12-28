@@ -32,6 +32,14 @@ export const revokeSessionSchema = z.object({
   }),
 });
 
+export const verifyEmailSchema = z.object({
+  body: z.object({
+    token: z.string().regex(/^[a-f0-9]{64}$/, "Invalid verification token"),
+  }),
+});
+
+export type VerifyEmailInput = z.infer<typeof verifyEmailSchema>;
+
 export type RevokeSessionInput = z.infer<typeof revokeSessionSchema>;
 
 export type RegisterInput = z.infer<typeof registerSchema>;

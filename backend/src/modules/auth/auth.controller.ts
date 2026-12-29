@@ -1,5 +1,10 @@
 import type { Request } from "express";
-import type { RegisterInput, VerifyEmailInput } from "./auth.schema";
+import type {
+  ForgotPasswordInput,
+  RegisterInput,
+  ResetPasswordInput,
+  VerifyEmailInput,
+} from "./auth.schema";
 
 import {
   getCurrentUser,
@@ -20,6 +25,10 @@ import {
   resendUserVerificationEmail,
   verifyUserEmail,
 } from "./email-verification.service";
+import {
+  forgotUserPassword,
+  resetUserPassword,
+} from "./password-reset.service";
 
 export type ValidatedResponse<T> = Response<unknown, { validated: T }>;
 
@@ -179,4 +188,44 @@ export const resendVerificationEmail = async (req: Request, res: Response) => {
   res
     .status(200)
     .json(new ApiResponse(200, null, "Verification email sent successfully"));
+};
+
+export const forgotPassword = async (
+  req: Request,
+  res: ValidatedResponse<ForgotPasswordInput>,
+) => {
+  const { email } = res.locals.validated.body;
+
+  await forgotUserPassword(email);
+
+  res
+    .status(200)
+    .json(
+      new ApiResponse(
+        200,
+        null,
+        "If an eligible account exists, a password reset email will be sent.",
+      ),
+    );
+};
+
+export const resetPassword = async (
+  req: Request,
+  res: ValidatedResponse<ResetPasswordInput>,
+) => {
+  const { token, password } = res.locals.validated.body;
+
+  await resetUserPassword(token, password);
+
+  clearAuthCookies(res);
+
+  res
+    .status(200)
+    .json(
+      new ApiResponse(
+        200,
+        null,
+        "Password reset successfully. Please log in again.",
+      ),
+    );
 };

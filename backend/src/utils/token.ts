@@ -20,3 +20,7 @@ export const getRefreshTokenExpiry = (): Date => {
 export const getVerificationTokenExpiry = (): Date => {
   return new Date(Date.now() + env.EMAIL_VERIFICATION_EXPIRES_IN * 1000);
 };
+
+export const getPasswordResetTokenExpiry = (): Date => {
+  return new Date(Date.now() + env.PASSWORD_RESET_EXPIRES_IN * 1000);
+};

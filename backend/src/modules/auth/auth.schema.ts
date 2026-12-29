@@ -38,6 +38,34 @@ export const verifyEmailSchema = z.object({
   }),
 });
 
+export const forgotPasswordSchema = z.object({
+  body: z.object({
+    email: z.string().trim().toLowerCase().pipe(z.email().max(254)),
+  }),
+});
+
+export const resetPasswordSchema = z.object({
+  body: z
+    .object({
+      token: z.string().regex(/^[a-f0-9]{64}$/, "Invalid password reset token"),
+
+      password: z
+        .string()
+        .min(6, "Password must contain at least 6 characters")
+        .max(128, "Password is too long"),
+
+      confirmPassword: z.string().max(128),
+    })
+    .refine((data) => data.password === data.confirmPassword, {
+      message: "Passwords do not match",
+      path: ["confirmPassword"],
+    }),
+});
+
+export type ResetPasswordInput = z.infer<typeof resetPasswordSchema>;
+
+export type ForgotPasswordInput = z.infer<typeof forgotPasswordSchema>;
+
 export type VerifyEmailInput = z.infer<typeof verifyEmailSchema>;
 
 export type RevokeSessionInput = z.infer<typeof revokeSessionSchema>;

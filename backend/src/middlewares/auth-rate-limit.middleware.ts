@@ -71,3 +71,33 @@ export const resendVerificationRateLimiter = rateLimit({
     message: "Too many verification email requests",
   },
 });
+
+export const forgotPasswordRateLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+
+  limit: 5,
+
+  standardHeaders: "draft-8",
+  legacyHeaders: false,
+
+  message: {
+    success: false,
+    statusCode: 429,
+    message: "Too many password reset requests",
+  },
+});
+
+export const resetPasswordRateLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+
+  limit: 10,
+
+  standardHeaders: "draft-8",
+  legacyHeaders: false,
+
+  message: {
+    success: false,
+    statusCode: 429,
+    message: "Too many password reset attempts",
+  },
+});

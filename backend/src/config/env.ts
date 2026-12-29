@@ -57,6 +57,14 @@ const envSchema = z.object({
     .int()
     .positive()
     .default(60),
+
+  PASSWORD_RESET_EXPIRES_IN: z.coerce.number().int().positive().default(900),
+
+  PASSWORD_RESET_RESEND_COOLDOWN: z.coerce
+    .number()
+    .int()
+    .positive()
+    .default(60),
 });
 
 const parsedEnv = envSchema.safeParse(process.env);

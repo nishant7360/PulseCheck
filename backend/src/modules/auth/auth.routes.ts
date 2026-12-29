@@ -1,6 +1,7 @@
 import { Router } from "express";
 
 import {
+  forgotPassword,
   getMe,
   getSessions,
   login,
@@ -9,12 +10,15 @@ import {
   refresh,
   register,
   resendVerificationEmail,
+  resetPassword,
   revokeSession,
   verifyEmail,
 } from "./auth.controller";
 import {
+  forgotPasswordSchema,
   loginSchema,
   registerSchema,
+  resetPasswordSchema,
   revokeSessionSchema,
   verifyEmailSchema,
 } from "./auth.schema";
@@ -22,10 +26,12 @@ import {
 import validate from "../../middlewares/validate.middleware";
 
 import {
+  forgotPasswordRateLimiter,
   loginRateLimiter,
   refreshRateLimiter,
   registerRateLimiter,
   resendVerificationRateLimiter,
+  resetPasswordRateLimiter,
   verifyEmailRateLimiter,
 } from "../../middlewares/auth-rate-limit.middleware";
 import { authenticate } from "../../middlewares/auth.middleware";
@@ -70,6 +76,20 @@ router.post(
   authenticate,
   requireActiveSession,
   resendVerificationEmail,
+);
+
+router.post(
+  "/forgot-password",
+  forgotPasswordRateLimiter,
+  validate(forgotPasswordSchema),
+  forgotPassword,
+);
+
+router.post(
+  "/reset-password",
+  resetPasswordRateLimiter,
+  validate(resetPasswordSchema),
+  resetPassword,
 );
 
 export default router;

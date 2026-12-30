@@ -65,6 +65,8 @@ const envSchema = z.object({
     .int()
     .positive()
     .default(60),
+
+  MAX_MONITORS_PER_USER: z.coerce.number().int().positive().default(20),
 });
 
 const parsedEnv = envSchema.safeParse(process.env);

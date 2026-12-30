@@ -22,6 +22,37 @@ enum VerificationTokenType {
   PASSWORD_RESET
 }
 
+enum MonitorStatus {
+  PENDING
+  UP
+  DOWN
+}
+
+enum HttpMethod {
+  GET
+  HEAD
+}
+
+enum CheckStatus {
+  SUCCESS
+  FAILURE
+}
+
+enum IncidentStatus {
+  ONGOING
+  RESOLVED
+}
+
+enum CheckFailureReason {
+  HTTP_ERROR
+  TIMEOUT
+  DNS_ERROR
+  CONNECTION_ERROR
+  TLS_ERROR
+  BLOCKED_TARGET
+  UNKNOWN_ERROR
+}
+
 model User {
   id              String    @id @default(uuid()) @db.Uuid()
   name            String    @db.VarChar(100)
@@ -36,6 +67,7 @@ model User {
 
   sessions           Session[]
   verificationTokens VerificationToken[]
+  monitors           Monitor[]
 
   @@map("users")
 }
@@ -86,4 +118,80 @@ model VerificationToken {
   @@unique([userId, type])
   @@index([expiresAt])
   @@map("verification_tokens")
+}
+
+model Monitor {
+  id     String @id @default(uuid()) @db.Uuid
+  userId String @db.Uuid
+
+  name   String     @db.VarChar(100)
+  url    String     @db.VarChar(2048)
+  method HttpMethod @default(GET)
+
+  intervalSeconds Int @default(60)
+  timeoutSeconds  Int @default(10)
+
+  status   MonitorStatus @default(PENDING)
+  isActive Boolean       @default(true)
+
+  consecutiveFailures Int @default(0)
+
+  lastCheckedAt      DateTime?
+  nextCheckAt        DateTime  @default(now())
+  lastStatusChangeAt DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  checks    MonitorCheck[]
+  incidents Incident[]
+
+  @@index([userId, createdAt, id])
+  @@index([isActive, nextCheckAt])
+  @@map("monitors")
+}
+
+model MonitorCheck {
+  id        BigInt @id @default(autoincrement())
+  monitorId String @db.Uuid
+
+  status CheckStatus
+
+  statusCode     Int?
+  responseTimeMs Int?
+
+  failureReason CheckFailureReason?
+  errorMessage  String?             @db.VarChar(500)
+
+  checkedAt DateTime @default(now())
+
+  monitor Monitor @relation(fields: [monitorId], references: [id], onDelete: Cascade)
+
+  @@index([monitorId, checkedAt])
+  @@index([checkedAt])
+  @@map("monitor_checks")
+}
+
+model Incident {
+  id        String @id @default(uuid()) @db.Uuid
+  monitorId String @db.Uuid
+
+  status IncidentStatus @default(ONGOING)
+
+  reason       CheckFailureReason?
+  errorMessage String?             @db.VarChar(500)
+
+  startedAt  DateTime  @default(now())
+  resolvedAt DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  monitor Monitor @relation(fields: [monitorId], references: [id], onDelete: Cascade)
+
+  @@index([monitorId, startedAt])
+  @@index([monitorId, status])
+  @@map("incidents")
 }

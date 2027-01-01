@@ -17,6 +17,8 @@ export const monitorSelect = {
   nextCheckAt: true,
   lastStatusChangeAt: true,
 
+  version: true,
+
   createdAt: true,
   updatedAt: true,
 } satisfies Prisma.MonitorSelect;

@@ -4,11 +4,17 @@ import { env } from "../../config/env";
 
 import { withSerializableTransaction } from "../../utils/transaction";
 
-import type { CreateMonitorData, ListMonitorsQuery } from "./monitor.types";
+import type {
+  CreateMonitorData,
+  ListMonitorsQuery,
+  UpdateMonitorData,
+} from "./monitor.types";
 import { Prisma } from "../../../generated/prisma/browser";
 import { decodeCursor, encodeCursor } from "../../utils/cursor";
 import { monitorCursorSchema } from "./monitor.schema";
 import { monitorSelect } from "./monitor.select";
+import { normalizeMonitorUrl } from "../../utils/normalizeUrl";
+import { boolean } from "zod";
 
 export const createUserMonitor = async (
   userId: string,
@@ -22,7 +28,7 @@ export const createUserMonitor = async (
 
   url.hash = "";
 
-  const normalizedUrl = url.toString();
+  const normalizedUrl = normalizeMonitorUrl(data.url);
 
   if (normalizedUrl.length > 2048) {
     throw new AppError("URL is too long", 400);
@@ -219,4 +225,192 @@ export const getUserMonitor = async (userId: string, monitorId: string) => {
   }
 
   return monitor;
+};
+
+export const updateUserMonitor = async (
+  userId: string,
+  monitorId: string,
+  data: UpdateMonitorData,
+) => {
+  const monitor = await prisma.monitor.findUnique({
+    where: {
+      id: monitorId,
+      userId,
+    },
+  });
+
+  if (!monitor) {
+    throw new AppError("Monitor not found", 404);
+  }
+
+  const name = data.name ?? monitor.name;
+
+  const url =
+    data.url !== undefined ? normalizeMonitorUrl(data.url) : monitor.url;
+
+  const method = data.method ?? monitor.method;
+
+  const intervalSeconds = data.intervalSeconds ?? monitor.intervalSeconds;
+
+  const timeoutSeconds = data.timeoutSeconds ?? monitor.timeoutSeconds;
+
+  if (timeoutSeconds >= intervalSeconds) {
+    throw new AppError("Timeout must be less than monitoring interval", 400);
+  }
+
+  const resetHealthStatus =
+    url !== monitor.url ||
+    method !== monitor.method ||
+    timeoutSeconds !== monitor.timeoutSeconds;
+
+  const rescheduleCheck =
+    resetHealthStatus || intervalSeconds !== monitor.intervalSeconds;
+
+  const hasChanges = name !== monitor.name || rescheduleCheck;
+
+  if (!hasChanges) {
+    return monitor;
+  }
+
+  const updatedMonitor = await prisma.monitor.updateManyAndReturn({
+    where: {
+      id: monitor.id,
+      userId,
+      version: monitor.version,
+    },
+
+    data: {
+      name,
+      url,
+      method,
+      intervalSeconds,
+      timeoutSeconds,
+
+      ...(resetHealthStatus && {
+        status: "PENDING",
+        consecutiveFailures: 0,
+        lastCheckedAt: null,
+        lastStatusChangeAt: null,
+      }),
+
+      ...(rescheduleCheck && {
+        nextCheckAt: new Date(),
+      }),
+
+      version: {
+        increment: 1,
+      },
+    },
+  });
+
+  if (updatedMonitor.length === 0) {
+    throw new AppError(
+      "Monitor was modified concurrently. Please try again.",
+      409,
+    );
+  }
+
+  return updatedMonitor[0];
+};
+
+export const pauseUserMonitor = async (userId: string, monitorId: string) => {
+  const monitor = await prisma.monitor.findUnique({
+    where: {
+      id: monitorId,
+      userId,
+    },
+  });
+
+  if (!monitor) {
+    throw new AppError("Monitor not found", 404);
+  }
+
+  if (!monitor.isActive) {
+    return monitor;
+  }
+
+  const updatedMonitor = await prisma.monitor.updateManyAndReturn({
+    where: {
+      id: monitor.id,
+      userId,
+      version: monitor.version,
+    },
+
+    data: {
+      isActive: false,
+
+      version: {
+        increment: 1,
+      },
+    },
+  });
+
+  if (updatedMonitor.length === 0) {
+    throw new AppError(
+      "Monitor was modified concurrently. Please try again.",
+      409,
+    );
+  }
+
+  return updatedMonitor[0];
+};
+
+export const resumeUserMonitor = async (userId: string, monitorId: string) => {
+  const monitor = await prisma.monitor.findUnique({
+    where: {
+      id: monitorId,
+      userId,
+    },
+  });
+
+  if (!monitor) {
+    throw new AppError("Monitor not found", 404);
+  }
+
+  if (monitor.isActive) {
+    return monitor;
+  }
+
+  const updatedMonitor = await prisma.monitor.updateManyAndReturn({
+    where: {
+      id: monitor.id,
+      userId,
+      version: monitor.version,
+    },
+
+    data: {
+      isActive: true,
+      consecutiveFailures: 0,
+      nextCheckAt: new Date(),
+
+      version: {
+        increment: 1,
+      },
+    },
+  });
+
+  if (updatedMonitor.length === 0) {
+    throw new AppError(
+      "Monitor was modified concurrently. Please try again.",
+      409,
+    );
+  }
+
+  return updatedMonitor[0];
+};
+
+export const deleteUserMonitor = async (
+  userId: string,
+  monitorId: string,
+): Promise<void> => {
+  const result = await prisma.monitor.deleteMany({
+    where: {
+      id: monitorId,
+      userId,
+    },
+  });
+
+  if (result.count === 0) {
+    throw new AppError("Monitor not found", 404);
+  }
 };

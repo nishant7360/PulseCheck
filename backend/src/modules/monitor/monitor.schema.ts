@@ -66,6 +66,40 @@ export const getMonitorSchema = z.object({
   }),
 });
 
+export const updateMonitorSchema = z.object({
+  params: z.object({
+    monitorId: z.uuid(),
+  }),
+
+  body: z
+    .object({
+      name: z.string().trim().min(2).max(100).optional(),
+
+      url: z
+        .string()
+        .trim()
+        .max(2048)
+        .pipe(
+          z.url({
+            protocol: /^https?$/,
+          }),
+        )
+        .optional(),
+
+      method: z.enum(["GET", "HEAD"]).optional(),
+
+      intervalSeconds: z.number().int().min(30).max(3600).optional(),
+
+      timeoutSeconds: z.number().int().min(1).max(30).optional(),
+    })
+    .strict()
+    .refine((data) => Object.keys(data).length > 0, {
+      message: "At least one field must be provided",
+    }),
+});
+
+export type UpdateMonitorInput = z.infer<typeof updateMonitorSchema>;
+
 export type GetMonitorInput = z.infer<typeof getMonitorSchema>;
 
 export type MonitorCursor = z.infer<typeof monitorCursorSchema>;

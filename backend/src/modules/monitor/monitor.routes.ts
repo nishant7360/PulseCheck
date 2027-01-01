@@ -16,9 +16,18 @@ import {
   createMonitorSchema,
   getMonitorSchema,
   listMonitorsSchema,
+  updateMonitorSchema,
 } from "./monitor.schema";
 
-import { createMonitor, getMonitor, getMonitors } from "./monitor.controller";
+import {
+  createMonitor,
+  deleteMonitor,
+  getMonitor,
+  getMonitors,
+  pauseMonitor,
+  resumeMonitor,
+  updateMonitor,
+} from "./monitor.controller";
 
 const router = Router();
 
@@ -50,6 +59,46 @@ router.get(
   requirePermissions(Permission.MONITOR_READ),
   validate(getMonitorSchema),
   getMonitor,
+);
+
+router.patch(
+  "/:monitorId",
+  authenticate,
+  requireActiveSession,
+  requireVerifiedEmail,
+  requirePermissions(Permission.MONITOR_UPDATE),
+  validate(updateMonitorSchema),
+  updateMonitor,
+);
+
+router.patch(
+  "/:monitorId/pause",
+  authenticate,
+  requireActiveSession,
+  requireVerifiedEmail,
+  requirePermissions(Permission.MONITOR_UPDATE),
+  validate(getMonitorSchema),
+  pauseMonitor,
+);
+
+router.patch(
+  "/:monitorId/resume",
+  authenticate,
+  requireActiveSession,
+  requireVerifiedEmail,
+  requirePermissions(Permission.MONITOR_UPDATE),
+  validate(getMonitorSchema),
+  resumeMonitor,
+);
+
+router.delete(
+  "/:monitorId",
+  authenticate,
+  requireActiveSession,
+  requireVerifiedEmail,
+  requirePermissions(Permission.MONITOR_DELETE),
+  validate(getMonitorSchema),
+  deleteMonitor,
 );
 
 export default router;

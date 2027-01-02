@@ -9,6 +9,7 @@ import type {
   ListMonitorsQuery,
   UpdateMonitorData,
 } from "./monitor.types";
+import { validateMonitorTarget } from "../../security/ssrf-protection";
 import { Prisma } from "../../../generated/prisma/browser";
 import { decodeCursor, encodeCursor } from "../../utils/cursor";
 import { monitorCursorSchema } from "./monitor.schema";
@@ -28,7 +29,9 @@ export const createUserMonitor = async (
 
   url.hash = "";
 
-  const normalizedUrl = normalizeMonitorUrl(data.url);
+  const target = await validateMonitorTarget(data.url);
+
+  const normalizedUrl = target.url.toString();
 
   if (normalizedUrl.length > 2048) {
     throw new AppError("URL is too long", 400);
@@ -245,8 +248,13 @@ export const updateUserMonitor = async (
 
   const name = data.name ?? monitor.name;
 
-  const url =
-    data.url !== undefined ? normalizeMonitorUrl(data.url) : monitor.url;
+  let url = monitor.url;
+
+  if (data.url !== undefined) {
+    const target = await validateMonitorTarget(data.url);
+
+    url = target.url.toString();
+  }
 
   const method = data.method ?? monitor.method;
 
